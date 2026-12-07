@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+<!-- build 2026-12-04 18:45:47 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Modifier prototype: dynamic layout by device</title>
+<title>Modifier prototype: dynamic layout by device (revised)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -133,10 +134,10 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 .pr { font-size: 14px; line-height: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
 
 /* Selected tile: minus on the left, tap the rest to add one more, badge shows the count, price is hidden */
-.tile.sel { display: grid; grid-template-columns: 48px minmax(0, 1fr); padding: 0; cursor: default; }
-.tminus { border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink); border-radius: 10px 0 0 10px; }
+.tile.sel { display: grid; grid-template-columns: minmax(0, 1fr) 48px; padding: 0; cursor: default; }
+.tminus { border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink); border-radius: 0 10px 10px 0; }
 .tminus:focus-visible { outline-offset: -4px; }
-.tmain { position: relative; z-index: 1; margin: -1px -1px -1px 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 7px 11px; text-align: left; border: 2px solid var(--g); border-radius: 10px; background: #f5f5f5; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tmain { position: relative; z-index: 1; margin: -1px 0 -1px -1px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 7px 11px; text-align: left; border: 2px solid var(--g); border-radius: 10px; background: #f5f5f5; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tmain:focus-visible { outline-offset: -5px; }
 .bg { position: absolute; left: 11px; right: 6px; bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
 .spr { display: block; font-size: 14px; line-height: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
@@ -146,7 +147,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 /* Footer: item quantity and Add */
 .rp-foot { height: 64px; flex-shrink: 0; border-top: 1px solid var(--ln); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 20px; }
 .istep { display: flex; gap: 8px; }
-.istep button, .istep .iq { width: 60px; height: 48px; border: 1px solid var(--lns); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 18px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.istep button, .istep .iq { width: 48px; height: 48px; border: 1px solid var(--lns); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 18px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .istep .iq { width: 112px; }
 .istep button { cursor: pointer; color: var(--ink); }
 .istep button:focus-visible { outline-offset: 2px; }
@@ -171,7 +172,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 .hh .tile { height: 80px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 0 14px; }
 .hh .nm { font-size: 14px; line-height: 18px; -webkit-line-clamp: 3; }
 .hh .pr { font-size: 14px; text-align: right; }
-.hh .tile.sel { grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; column-gap: 0; padding: 0; }
+.hh .tile.sel { grid-template-columns: minmax(0, 1fr) 48px; align-items: stretch; column-gap: 0; padding: 0; }
 .hh .tmain { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 9px 11px; }
 .hh .tmain .nm { flex: 1; min-width: 0; }
 .hh .bg { position: relative; left: auto; right: auto; bottom: auto; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
@@ -180,7 +181,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 .hh .acc-r { gap: 8px; }
 .hh .rp-foot { height: 64px; padding: 0 16px; gap: 10px; }
 .hh .istep { gap: 6px; }
-.hh .istep button, .hh .istep .iq { width: 44px; height: 48px; font-size: 18px; }
+.hh .istep button, .hh .istep .iq { width: 48px; height: 48px; font-size: 18px; }
 .hh .istep .iq { width: 52px; }
 .hh .rp-foot .add { width: auto; flex: 1; height: 48px; font-size: 16px; }
 .hh .navbar { justify-content: center; }
@@ -245,15 +246,52 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 .dlg-foot .cn { background: #fff; border: 1px solid var(--lns); color: var(--gt); }
 .tile.na { background: #f2f2f2; }
 .tile.na .nm, .tile.na .pr { color: #868686; }
+/* Tabs and page layouts */
+.tabs { display: flex; gap: 24px; padding: 0 20px; height: 56px; flex-shrink: 0; border-bottom: 1px solid var(--ln); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; white-space: nowrap; border: 0; background: transparent; font-size: 16px; line-height: 24px; font-weight: 500; padding: 0 2px; cursor: pointer; border-bottom: 4px solid transparent; color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--gt); border-bottom-color: var(--g); }
+.rp-body.plain { padding: 16px 20px; }
+.gh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.gh h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.sec + .sec { margin-top: 18px; }
+.rp-body.pg { padding-top: 0; }
+.rp-body.pg .gh { position: sticky; top: 0; z-index: 3; background: #fff; padding: 16px 0 12px; margin-bottom: 0; }
+.hh .tabs { height: 48px; padding: 0 16px; gap: 20px; }
+.hh .rp-body.plain { padding: 12px 16px; }
+/* Required-group status on tabs */
+.tab { display: inline-flex; align-items: center; gap: 8px; }
+.tm { display: inline-flex; align-items: center; }
+.tm.dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #d1362a; }
+.tm.ok { color: var(--gt); }
+.tm.ok svg { width: 18px; height: 18px; }
+/* Footer follows the tile grid (it stays fixed while the tiles scroll) */
+.rp-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; }
+.mini .rp-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.istep { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+.istep .iq { width: auto; }
+.rp-foot .add { grid-column: -2 / -1; width: auto; }
+.hh .rp-foot { display: flex; }
+.hh .istep { display: flex; gap: 6px; }
+.hh .istep .iq { width: 52px; }
+.hh .rp-foot .add { grid-column: auto; width: auto; flex: 1; }
+/* Ripple layer for the + and - buttons (kept outside the re-rendered panels) */
+.rip-host { position: absolute; z-index: 30; overflow: hidden; pointer-events: none; }
+.tstep button:first-child { border-radius: 0 0 0 9px; }
+.tstep button:last-child { border-radius: 0 0 9px 0; }
+.pstep button:first-child { border-radius: 7px 0 0 7px; }
+.pstep button:last-child { border-radius: 0 7px 7px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Dynamic layout by device</h1>
-  <p class="intro">The modifier layout follows the device. Station shows a three-column grid, Mini shows a two-column grid, and Flex shows one full-width row per modifier. Selecting a modifier adds a minus on the left and a count badge, and the price stays visible on every device. Add is disabled while any group is below its minimum or over its maximum. Press and hold any modifier to open a quantity dialog and set how many. A single tap still adds one. The dialog also lets you mark a modifier unavailable.</p>
+  <!-- The title, description and Layout control are hidden for now. Remove the hidden attributes to bring them back. -->
+  <h1 hidden>Dynamic layout by device (revised)</h1>
+  <p class="intro" hidden>The modifier layout follows the device. Large shows a three-column grid, Medium shows a two-column grid, and Small shows one full-width row per modifier. Selecting a modifier adds a minus on the left and a count badge, and the price stays visible on every device. Add is disabled while any group is below its minimum or over its maximum. The Layout control switches between collapsible sections, tabs and one scrolling page. Press and hold any modifier to open a quantity dialog and set how many. A single tap still adds one. The dialog also lets you mark a modifier unavailable. Revised version: the minus is on the right edge of a selected tile, with the count directly to its left, so the number changes right next to the finger.</p>
 
   <div class="controls">
     <div><span class="ctl-label" id="lbl-device">Device</span><div class="seg" id="devices" role="group" aria-labelledby="lbl-device"></div></div>
+    <div hidden><span class="ctl-label" id="lbl-view">Layout</span><div class="seg" id="views" role="group" aria-labelledby="lbl-view"></div></div>
     <div><button type="button" class="plain-btn" id="reset">Reset prototype</button></div>
   </div>
 
@@ -267,7 +305,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
         <svg width="8" height="14" viewBox="0 0 8 14"><rect x="1" y="2" width="6" height="12" rx="1" fill="#4d4d4d"/><rect x="3" y="0" width="2" height="2" fill="#4d4d4d"/></svg>
       </span></div>
       <div class="appbar">
-        <div class="l"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#0d0d0d" stroke-width="2.2" stroke-linecap="round"/></svg><span>Americano</span></div>
+        <div class="l"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#0d0d0d" stroke-width="2.2" stroke-linecap="round"/></svg><span>Cappuccino</span></div>
         <div class="r">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" stroke="#0d0d0d" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="#0d0d0d"/><circle cx="12" cy="12" r="2" fill="#0d0d0d"/><circle cx="12" cy="19" r="2" fill="#0d0d0d"/></svg>
@@ -301,15 +339,15 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
   var BASE_W = 962, BASE_H = 601;
   var GROUPS = {
     milk: { label: 'Milk type', min: 1, max: 2, pick: 'Pick 1-2',
-      order: ['almond', 'hemp', 'oat', 'coconut', 'cashew', 'macadamia'],
-      price: { almond: 0.5, hemp: 0.5, oat: 0.5, coconut: 0.5, cashew: 0.5, macadamia: 0.5 },
+      order: ['whole', 'oat', 'almond', 'hemp', 'coconut', 'cashew'],
+      price: { whole: 0.5, oat: 0.5, almond: 0.5, hemp: 0.5, coconut: 0.5, cashew: 0.5 },
       names: {
-        almond: 'Silky Almond Milk Infusion with a Touch of Vanilla and Honey',
+        whole: 'Silky Steamed Milk Infusion with a Touch of Vanilla, Whole Milk',
+        oat: 'Silky Steamed Milk Infusion with a Touch of Vanilla, Oat Milk',
+        almond: 'Silky Steamed Milk Infusion with a Touch of Vanilla, Almond Milk',
         hemp: 'Creamy Hemp Milk with a Touch of Agave and a Hint of Cinnamon',
-        oat: 'Rich Oat Milk Blend with a Hint of Caramel and a Whisper of Sea Salt',
         coconut: 'Decadent Coconut Cream with a Splash of Hazelnut Syrup',
-        cashew: 'Velvety Cashew Milk with a Hint of Maple and a Touch of Cardamom',
-        macadamia: 'Decadent Macadamia Nut Milk with a Dash of Honey and Vanilla Bean'
+        cashew: 'Velvety Cashew Milk with a Hint of Maple and a Touch of Cardamom'
       } },
     ice: { label: 'Ice', min: 0, max: null, pick: '',
       order: ['none', 'light', 'reg', 'extra'],
@@ -333,7 +371,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
       names: { extrahot: 'Extra Hot', kids: 'Kids Temperature', warm: 'Warm, Not Too Hot to Sip Right Away' } }
   };
   var ORDER_G = ['milk', 'ice', 'espresso', 'syrup', 'sweetener', 'temperature'];
-  var state = { device: 'station', qty: {}, avail: {}, dialog: null, open: { milk: true }, itemQty: 1, breakdown: false };
+  var state = { device: 'station', view: 'tabs', tab: 'milk', qty: {}, avail: {}, dialog: null, open: { milk: true }, itemQty: 1, breakdown: false };
 
   var ICON = {
     x: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -373,7 +411,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
     document.getElementById('cart').innerHTML =
       '<div class="lp-head"><div><div class="lp-title">Dine-in order</div><div class="lp-sub">Customer name</div></div>' + ICON.more + '</div>' +
       '<div class="lp-scroll">' +
-      '<div class="ci sel"><span class="bar"></span><div class="ci-top"><span>Americano</span><span class="ci-qty">' + state.itemQty + '</span><span class="ci-price">' + fmt(state.itemQty * 4.2) + '</span></div>' + mods + '</div>' +
+      '<div class="ci sel"><span class="bar"></span><div class="ci-top"><span>Cappuccino</span><span class="ci-qty">' + state.itemQty + '</span><span class="ci-price">' + fmt(state.itemQty * 4.2) + '</span></div>' + mods + '</div>' +
       '<div class="ci"><span class="bar"></span><div class="ci-top"><span>Cafe au Lait</span><span class="ci-qty">1</span><span class="ci-price">$4.20</span></div>' +
       '<div class="ci-mod"><span class="mn">Add Vanilla Syrup</span><span>$0.75</span></div><div class="ci-mod"><span class="mn">Add Whipped Cream</span><span>$1.25</span></div><div class="ci-mod"><span class="mn">Add Chocolate Powder</span><span>$0.50</span></div></div>' +
       '</div><div class="lp-sum">' +
@@ -402,9 +440,10 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
       return '<button type="button" class="tile' + (na ? ' na' : '') + '" aria-describedby="lp-hint"' + (na ? ' aria-disabled="true"' : '') + ' data-act="inc" ' + base + ' data-focus="tile|' + g + '|' + id + '"><span class="nm">' + n + '</span><span class="pr">' + (na ? 'Unavailable' : price) + '</span></button>';
     }
     return '<div class="tile sel">' +
-      '<button type="button" class="tminus" data-act="dec" ' + base + ' data-focus="dec|' + g + '|' + id + '" aria-label="' + (c === 1 ? 'Remove ' : 'Remove one ') + n + '">' + ICON.minus + '</button>' +
       '<button type="button" class="tmain" aria-describedby="lp-hint" data-act="inc" ' + base + ' data-focus="inc|' + g + '|' + id + '" aria-label="Add one more ' + n + ', quantity ' + c + ', ' + price + ' each">' +
-      '<span class="nm">' + n + '</span><span class="bg" aria-hidden="true"><span class="spr">' + price + '</span><span class="badge">' + c + '</span></span></button></div>';
+      '<span class="nm">' + n + '</span><span class="bg" aria-hidden="true"><span class="spr">' + price + '</span><span class="badge">' + c + '</span></span></button>' +
+      '<button type="button" class="tminus" data-act="dec" ' + base + ' data-focus="dec|' + g + '|' + id + '" aria-label="' + (c === 1 ? 'Remove ' : 'Remove one ') + n + '">' + ICON.minus + '</button></div>';
+
   }
 
   function sectionHtml(g) {
@@ -415,12 +454,28 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
       '</section>';
   }
 
-  function renderRight(focusKey) {
-    var old = document.querySelector('#right .rp-body'), st = old ? old.scrollTop : 0;
-    var minusOff = state.itemQty <= 1;
+  function plainHtml(g) {
+    var G = GROUPS[g];
+    return '<section class="sec"><div class="gh"><h2>' + G.label + '</h2>' + chipFor(g) + '</div>' +
+      '<div class="grid">' + G.order.map(function (id) { return tileHtml(g, id); }).join('') + '</div></section>';
+  }
+
+  function tabMark(g) {
+    var G = GROUPS[g]; if (G.min === 0) return '';
+    var t = total(g), ok = t >= G.min && (G.max == null || t <= G.max);
+    return ok ? '<span class="tm ok">' + ICON.check + '<span class="vh">, complete</span></span>' : '<span class="tm dot"><span class="vh">, required</span></span>';
+  }
+  function renderRight(focusKey, resetScroll) {
+    var old = document.querySelector('#right .rp-body'), st = (old && !resetScroll) ? old.scrollTop : 0;
+    var minusOff = state.itemQty <= 1, v = state.view;
+    var tabs = v === 'tabs' ? '<div class="tabs" role="tablist" aria-label="Modifier groups">' + ORDER_G.map(function (t) {
+      return '<button type="button" class="tab" role="tab" data-tab="' + t + '" aria-selected="' + (t === state.tab) + '">' + GROUPS[t].label + tabMark(t) + '</button>';
+    }).join('') + '</div>' : '';
+    var inner = v === 'tabs' ? plainHtml(state.tab) : (v === 'page' ? ORDER_G.map(plainHtml).join('') : ORDER_G.map(sectionHtml).join(''));
+    var bodyCls = v === 'accordion' ? '' : (v === 'page' ? ' plain pg' : ' plain');
     document.getElementById('right').innerHTML =
       '<div class="rp-head"><span class="rp-title">Custom modifier</span><span class="rp-mod">Modifier 1 ' + ICON.pencil + '</span></div>' +
-      '<div class="rp-body">' + ORDER_G.map(sectionHtml).join('') + '</div>' +
+      tabs + '<div class="rp-body' + bodyCls + '">' + inner + '</div>' +
       '<div class="rp-foot"><div class="istep" role="group" aria-label="Item quantity">' +
       '<button type="button" data-act="idec" data-focus="idec" aria-label="Decrease item quantity"' + (minusOff ? ' disabled' : '') + '>' + ICON.minus + '</button>' +
       '<span class="iq" aria-label="Item quantity ' + state.itemQty + '">' + state.itemQty + '</span>' +
@@ -429,8 +484,12 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
     var nb = document.querySelector('#right .rp-body'); if (nb) nb.scrollTop = st;
     focusKeyTry(focusKey);
   }
+  /* Focus rings only for keyboard users: after a mouse or touch tap, focus is not moved back onto the tile */
+  var usingKeyboard = false;
+  document.addEventListener('keydown', function (e) { if (['Tab', 'Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Delete', 'Backspace', 'ContextMenu'].indexOf(e.key) >= 0) usingKeyboard = true; }, true);
+  document.addEventListener('pointerdown', function () { usingKeyboard = false; }, true);
   function focusKeyTry(key) {
-    if (!key) return;
+    if (!key || !usingKeyboard) return;
     var p = key.split('|'), tries = [key];
     if (p.length === 3) tries.push('inc|' + p[1] + '|' + p[2], 'tile|' + p[1] + '|' + p[2]);
     for (var i = 0; i < tries.length; i++) {
@@ -456,7 +515,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
   }
   function tryAdd() {
     var n = 0; Object.keys(state.qty).forEach(function (k) { n += state.qty[k]; });
-    setStatus('Prototype: Add would add ' + state.itemQty + ' x Americano with ' + n + ' modifiers.');
+    setStatus('Prototype: Add would add ' + state.itemQty + ' x Cappuccino with ' + n + ' modifiers.');
   }
 
   function sentence(s) { s = s.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -513,6 +572,48 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 
   var screen = document.getElementById('screen');
 
+  /* Android-style ripple on the + and - buttons. It lives in its own layer, so it keeps playing when the panel re-renders. */
+  var STEP_SEL = '.tstep button, .istep button, .dstep button, .pstep button, .tminus, .tile[data-g], .tmain';
+  var stepRip = null;
+  function startStepRipple(btn, x, y) {
+    var sr = screen.getBoundingClientRect(), br = btn.getBoundingClientRect(), k = sr.width / screen.offsetWidth || 1;
+    var w = br.width / k, h = br.height / k, px = (x - br.left) / k, py = (y - br.top) / k;
+    var rad = Math.max(Math.hypot(px, py), Math.hypot(w - px, py), Math.hypot(px, h - py), Math.hypot(w - px, h - py));
+    var host = document.createElement('div'); host.className = 'rip-host';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.left = ((br.left - sr.left) / k) + 'px'; host.style.top = ((br.top - sr.top) / k) + 'px';
+    host.style.width = w + 'px'; host.style.height = h + 'px'; host.style.borderRadius = getComputedStyle(btn).borderRadius;
+    var d = document.createElement('span'); d.className = 'rip';
+    d.style.left = (px - rad) + 'px'; d.style.top = (py - rad) + 'px'; d.style.width = d.style.height = (2 * rad) + 'px';
+    host.appendChild(d); screen.appendChild(host);
+    return { host: host, rip: d, btn: btn, t0: performance.now() };
+  }
+  function releaseStepRipple(r) {
+    if (!r) return;
+    var d = r.rip, cs = getComputedStyle(d), tf = cs.transform, op = cs.opacity;
+    var remaining = Math.max(0, 225 - (performance.now() - r.t0));
+    d.style.animation = 'none'; d.style.transform = tf; d.style.opacity = op;
+    void d.offsetWidth;
+    d.style.transition = 'transform ' + remaining + 'ms cubic-bezier(0, 0, 0.2, 1), opacity 150ms linear';
+    d.style.transform = 'scale(1)'; d.style.opacity = '0';
+    setTimeout(function () { if (r.host.parentNode) r.host.parentNode.removeChild(r.host); }, Math.max(remaining, 150) + 40);
+  }
+  screen.addEventListener('pointerdown', function (e) {
+    var btn = e.target.closest(STEP_SEL);
+    if (!btn || btn.disabled) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stepRip = startStepRipple(btn, e.clientX, e.clientY);
+  });
+  function endStepRipple() { var r = stepRip; stepRip = null; releaseStepRipple(r); }
+  screen.addEventListener('pointerup', endStepRipple);
+  screen.addEventListener('pointercancel', endStepRipple);
+  screen.addEventListener('pointerleave', endStepRipple);
+  screen.addEventListener('pointermove', function (e) {
+    if (!stepRip) return;
+    var b = stepRip.btn.getBoundingClientRect();
+    if (e.clientX < b.left - 8 || e.clientX > b.right + 8 || e.clientY < b.top - 8 || e.clientY > b.bottom + 8) endStepRipple();
+  });
+
   /* Press and hold a selected modifier to open the quantity dialog */
   var LONG_MS = 500, TAP_MS = 100, MOVE_TOL = 8, press = null, suppressUntil = 0;
   function startRipple(el, x, y) {
@@ -548,9 +649,9 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var g = el.getAttribute('data-g'), id = el.getAttribute('data-id');
     var p = press = { el: el, x: e.clientX, y: e.clientY, timer: null, tapTimer: null, rip: null };
-    p.tapTimer = setTimeout(function () { p.rip = startRipple(el, p.x, p.y); }, TAP_MS);
     p.timer = setTimeout(function () {
       endPress();
+      endStepRipple();
       suppressUntil = Date.now() + 600;
       if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
       openDialog(g, id);
@@ -586,6 +687,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
   screen.addEventListener('click', function (e) {
     if (Date.now() < suppressUntil) return;
     if (state.dialog && e.target.closest('#overlay') && !e.target.closest('.dlg')) { closeDialog(); return; }
+    var tb = e.target.closest('[data-tab]'); if (tb) { state.tab = tb.getAttribute('data-tab'); renderRight(null, true); return; }
     var el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
     var act = el.getAttribute('data-act'), g = el.getAttribute('data-g'), id = el.getAttribute('data-id'), key = el.getAttribute('data-focus');
     if (act === 'toggle') { state.open[g] = !state.open[g]; renderRight(key); }
@@ -605,9 +707,9 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 
   /* Page controls */
   var DEVICES = {
-    station: { w: 1442, h: 811, cls: 'st', info: 'Station: 1442 x 811 dp, three-column grid' },
-    mini: { w: 962, h: 601, cls: 'mini', info: 'Mini 3: 962 x 601 dp, two-column grid' },
-    flex: { w: 360, h: 720, cls: 'hh', info: 'Flex 3: 360 x 720 dp, one column of rows' }
+    station: { w: 1442, h: 811, cls: 'st', info: 'Large: 1442 x 811 dp, three-column grid' },
+    mini: { w: 962, h: 601, cls: 'mini', info: 'Medium: 962 x 601 dp, two-column grid' },
+    flex: { w: 360, h: 720, cls: 'hh', info: 'Small: 360 x 720 dp, one column of rows' }
   };
   function applyDevice() {
     var d = DEVICES[state.device];
@@ -618,8 +720,17 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
     document.getElementById('devinfo').textContent = d.info;
     scale();
   }
+  function renderViews() {
+    document.getElementById('views').innerHTML = [['accordion', 'Collapsible'], ['tabs', 'Tabs'], ['page', 'Page']].map(function (o) {
+      return '<button type="button" data-view="' + o[0] + '" aria-pressed="' + (state.view === o[0]) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+  document.getElementById('views').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view]'); if (!b) return;
+    state.view = b.getAttribute('data-view'); renderViews(); renderRight(null, true);
+  });
   function renderDevices() {
-    document.getElementById('devices').innerHTML = [['station', 'Station'], ['mini', 'Mini'], ['flex', 'Flex']].map(function (o) {
+    document.getElementById('devices').innerHTML = [['station', 'Large'], ['mini', 'Medium'], ['flex', 'Small']].map(function (o) {
       return '<button type="button" data-device="' + o[0] + '" aria-pressed="' + (state.device === o[0]) + '">' + o[1] + '</button>';
     }).join('');
   }
@@ -629,7 +740,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
     renderDevices(); applyDevice(); renderCart(); renderRight();
   });
   document.getElementById('reset').addEventListener('click', function () {
-    state.qty = {}; state.avail = {}; state.dialog = null; renderOverlay(); state.open = { milk: true }; state.itemQty = 1; setStatus(''); renderCart(); renderRight();
+    state.qty = {}; state.avail = {}; state.dialog = null; renderOverlay(); state.open = { milk: true }; state.itemQty = 1; state.tab = 'milk'; setStatus(''); renderCart(); renderRight();
   });
 
   var fit = document.getElementById('fit'), scaler = document.getElementById('scaler');
@@ -641,7 +752,7 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
   }
   if (window.ResizeObserver) new ResizeObserver(scale).observe(fit); else window.addEventListener('resize', scale);
 
-  renderDevices(); applyDevice();
+  renderViews(); renderDevices(); applyDevice();
   renderCart(); renderRight();
 })();
 </script>
