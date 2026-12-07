@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modifier prototype: dynamic layout by device</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #f1f1f1; --surface: #ffffff; --text: #0d0d0d; --muted: #696969;
+  --line-strong: #b4b4b4; --primary: #1c7b14; --on-primary: #ffffff; --focus: #0b5fff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0d0d; --surface: #1b1b1b; --text: #f9f9f9; --muted: #b4b4b4;
+    --line-strong: #696969; --primary: #a9daa4; --on-primary: #040e04; --focus: #8fb4ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0d0d; --surface: #1b1b1b; --text: #f9f9f9; --muted: #b4b4b4;
+  --line-strong: #696969; --primary: #a9daa4; --on-primary: #040e04; --focus: #8fb4ff; color-scheme: dark;
+}
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1500px; margin: 0 auto; padding: 28px 20px 56px; }
+h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+.intro { margin: 0 0 20px; color: var(--muted); max-width: 76ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; margin-bottom: 20px; }
+.ctl-label { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.seg button, .plain-btn { min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+.devinfo { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }
+.status { margin: 12px 0 0; min-height: 24px; font-size: 14px; color: var(--muted); }
+
+/* Scaling shell */
+.fit { overflow-x: auto; }
+.scaler { position: relative; }
+.screen {
+  --g: #228800; --gt: #1c7b14; --ink: #0d0d0d; --mut: #696969; --ln: #e3e3e3; --lns: #b4b4b4;
+  position: absolute; top: 0; left: 0; width: 962px; height: 601px; transform-origin: top left;
+  background: #fff; color: var(--ink); border: 1px solid var(--lns); border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column; color-scheme: light;
+}
+.sys { height: 25px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; font-weight: 500; color: #4d4d4d; }
+.sys .ic { display: flex; gap: 8px; align-items: center; }
+.appbar { height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--ln); }
+.appbar .l { display: flex; align-items: center; gap: 24px; font-size: 20px; font-weight: 600; }
+.appbar .r { display: flex; gap: 32px; align-items: center; padding-right: 8px; }
+.main { flex: 1; min-height: 0; display: flex; }
+.navbar { height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-top: 1px solid var(--ln); background: #fff; }
+.navbar .mid { display: flex; gap: 72px; align-items: center; }
+.navbar .cashier { display: flex; align-items: center; gap: 16px; font-size: 15px; }
+.navbar .cashier span.sep { width: 1px; height: 28px; background: var(--ln); }
+
+/* Left pane: order */
+.lp { width: 320px; flex-shrink: 0; border-right: 1px solid var(--ln); display: flex; flex-direction: column; min-height: 0; }
+.lp-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--ln); }
+.lp-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.lp-sub { color: var(--mut); font-size: 15px; }
+.lp-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.lp-scroll::-webkit-scrollbar { display: none; }
+.lp-sum { flex-shrink: 0; border-top: 1px solid var(--ln); }
+.ci { position: relative; padding: 10px 16px 10px 20px; border-bottom: 1px solid var(--ln); }
+.ci .bar { position: absolute; left: 4px; top: 6px; bottom: 6px; width: 4px; border-radius: 2px; background: #1f8ad0; }
+.ci.sel { margin: 4px 2px 0; border: 2px solid var(--g); border-radius: 10px; background: #f6f6f6; }
+.ci-top { display: grid; grid-template-columns: 1fr 36px 84px; align-items: baseline; font-size: 16px; line-height: 24px; }
+.ci-qty { color: var(--gt); font-size: 15px; font-weight: 600; }
+.ci-price { text-align: right; color: #4d4d4d; }
+.ci-mod { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; font-size: 14px; line-height: 20px; margin-top: 4px; }
+.ci-mod .mn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-mod span:last-child { text-align: right; color: #4d4d4d; }
+.bd { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 16px; border: 0; background: transparent; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; text-align: left; }
+.rows { padding: 0 16px 8px; }
+.rw { display: flex; justify-content: space-between; font-size: 16px; line-height: 24px; padding: 1px 0; color: #4d4d4d; }
+.rw span:first-child { color: var(--ink); }
+.rw.disc span:first-child { color: #cc2b2b; }
+.rw.disc { color: #cc2b2b; }
+.rw.tot { color: var(--ink); font-weight: 500; font-size: 18px; line-height: 28px; padding-top: 0; }
+.lp-foot { border-top: 1px solid var(--ln); padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; gap: 8px; }
+.qchip { flex: 1; min-width: 0; height: 40px; padding: 0 4px; border: 1px solid var(--lns); border-radius: 8px; background: #fff; color: var(--gt); font-weight: 600; font-size: 14px; }
+.lp-btns { display: flex; gap: 12px; }
+.lp-btns button { flex: 1; height: 48px; border-radius: 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
+.lp-btns .o { background: #fff; border: 1px solid var(--lns); color: var(--gt); }
+.lp-btns .f { background: var(--g); border: 1px solid var(--g); color: #fff; }
+
+/* Right pane: modifiers */
+.rp { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.rp-head { height: 60px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; border-bottom: 1px solid var(--ln); }
+.rp-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.rp-mod { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--ink); }
+.rp-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.rp-body::-webkit-scrollbar { display: none; }
+
+/* Collapsible sections */
+.acc { border-bottom: 1px solid var(--ln); }
+.acc-title { margin: 0; font-size: inherit; font-weight: inherit; }
+.acc-h { width: 100%; min-height: 64px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.acc-h:focus-visible { outline-offset: -3px; }
+.acc-t { font-size: 16px; line-height: 24px; font-weight: 500; }
+.acc-r { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.acc-b { padding: 2px 20px 18px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.chip svg { width: 16px; height: 16px; flex-shrink: 0; }
+.chip.ok { background: #eef9ec; color: #1c7b14; border-color: #4fa546; }
+.chip.warn { background: #fae9ad; color: #0f0b00; border-color: #ecc413; }
+.chip.info { background: #eaf7ff; color: #005581; border-color: #52b5f4; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mini .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st .lp { width: 480px; }
+
+/* Tiles (tablet grid) */
+.tile {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch;
+  height: 80px; padding: 8px 12px; text-align: left; width: 100%; font: inherit; color: inherit;
+  background: #fff; border: 1px solid var(--lns); border-radius: 10px; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.tile:focus-visible { outline-offset: -3px; }
+.nm { font-size: 14px; line-height: 18px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+.pr { font-size: 14px; line-height: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
+
+/* Selected tile: minus on the left, tap the rest to add one more, badge shows the count, price is hidden */
+.tile.sel { display: grid; grid-template-columns: 48px minmax(0, 1fr); padding: 0; cursor: default; }
+.tminus { border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink); border-radius: 10px 0 0 10px; }
+.tminus:focus-visible { outline-offset: -4px; }
+.tmain { position: relative; z-index: 1; margin: -1px -1px -1px 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 7px 11px; text-align: left; border: 2px solid var(--g); border-radius: 10px; background: #f5f5f5; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tmain:focus-visible { outline-offset: -5px; }
+.bg { position: absolute; left: 11px; right: 6px; bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+.spr { display: block; font-size: 14px; line-height: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.badge { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: #14425f; color: #fff; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+
+/* Footer: item quantity and Add */
+.rp-foot { height: 64px; flex-shrink: 0; border-top: 1px solid var(--ln); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 20px; }
+.istep { display: flex; gap: 8px; }
+.istep button, .istep .iq { width: 60px; height: 48px; border: 1px solid var(--lns); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 18px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.istep .iq { width: 112px; }
+.istep button { cursor: pointer; color: var(--ink); }
+.istep button:focus-visible { outline-offset: 2px; }
+.istep button[disabled] { color: #b4b4b4; border-color: var(--ln); cursor: not-allowed; }
+.rp-foot .add { width: 34%; height: 48px; border-radius: 8px; background: var(--g); border: 1px solid var(--g); color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; }
+.rp-foot .add[disabled] { background: #e3e3e3; border-color: #e3e3e3; color: #868686; cursor: not-allowed; }
+
+/* Handheld */
+.screen.hh { width: 360px; height: 720px; }
+.hh .sys { height: 24px; }
+.hh .appbar { height: 52px; padding: 0 12px; }
+.hh .appbar .l { gap: 16px; font-size: 18px; }
+.hh .appbar .r { display: none; }
+.hh .main { flex-direction: column; }
+.hh .lp { display: none; }
+.hh .rp-head { height: 52px; padding: 0 16px; }
+.hh .rp-mod { font-size: 16px; gap: 8px; }
+.hh .acc-h { min-height: 56px; padding: 0 16px; }
+.hh .acc-b { padding: 2px 16px 14px; }
+/* Handheld: one tile per row */
+.hh .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.hh .tile { height: 80px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 0 14px; }
+.hh .nm { font-size: 14px; line-height: 18px; -webkit-line-clamp: 3; }
+.hh .pr { font-size: 14px; text-align: right; }
+.hh .tile.sel { grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; column-gap: 0; padding: 0; }
+.hh .tmain { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 9px 11px; }
+.hh .tmain .nm { flex: 1; min-width: 0; }
+.hh .bg { position: relative; left: auto; right: auto; bottom: auto; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+.hh .spr { display: block; font-size: 14px; line-height: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.hh .badge { min-width: 28px; height: 28px; font-size: 14px; padding: 0 7px; }
+.hh .acc-r { gap: 8px; }
+.hh .rp-foot { height: 64px; padding: 0 16px; gap: 10px; }
+.hh .istep { gap: 6px; }
+.hh .istep button, .hh .istep .iq { width: 44px; height: 48px; font-size: 18px; }
+.hh .istep .iq { width: 52px; }
+.hh .rp-foot .add { width: auto; flex: 1; height: 48px; font-size: 16px; }
+.hh .navbar { justify-content: center; }
+.hh .navbar > svg { display: none; }
+.hh .navbar .cashier { display: none; }
+.hh .navbar .mid { gap: 56px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Long press */
+.screen { --lp: 500ms; }
+.tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tmain { overflow: hidden; }
+.tile:not(.sel) { overflow: hidden; }
+.tile:not(.sel) .nm, .tile:not(.sel) .pr { position: relative; z-index: 1; }
+/* Android-style ripple */
+.rip { position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; background: rgba(0, 0, 0, 0.12); transform: scale(0); opacity: 0; animation: rip-in 225ms cubic-bezier(0, 0, 0.2, 1) forwards, rip-op 75ms linear forwards; }
+@keyframes rip-in { to { transform: scale(1); } }
+@keyframes rip-op { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rip { animation-duration: 0.01ms; } }
+.tmain .nm { position: relative; z-index: 1; }
+.bg { z-index: 1; }
+.overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 48px; padding: 0 24px; background: rgba(0, 0, 0, 0.45); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center; z-index: 20; }
+.overlay[hidden] { display: none; }
+.dlg { box-sizing: border-box; width: 100%; max-width: 520px; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3); }
+.dlg:focus { outline: none; }
+.dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dlg-head h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
+.x { flex-shrink: 0; width: 48px; height: 48px; margin: -8px -8px 0 0; border: 0; background: transparent; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+.dlg-row { display: flex; justify-content: space-between; align-items: center; margin: 28px 0 32px; }
+.dlg-label { font-size: 16px; line-height: 24px; font-weight: 500; }
+.dstep { display: flex; gap: 8px; }
+.dstep button, .dstep .dq { width: 48px; height: 48px; border: 1px solid var(--lns); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 18px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dstep button { cursor: pointer; color: var(--ink); }
+.dstep button[disabled] { color: #b4b4b4; cursor: not-allowed; }
+.dlg-foot { display: flex; justify-content: flex-end; }
+.dlg-btns { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+.dlg-foot button { min-width: 100px; height: 48px; padding: 0 20px; border-radius: 8px; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; }
+.dlg-foot .rm { background: #fff; border: 1px solid var(--lns); color: #d10000; }
+.dlg-foot .sv { background: var(--g); border: 1px solid var(--g); color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .overlay { animation: fade 0.15s ease-out; }
+  .dlg { animation: pop 0.18s ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(0.96); opacity: 0; } }
+}
+.hh .dlg { padding: 20px; }
+.hh .dlg-foot { display: block; }
+.hh .dlg-btns { display: grid; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr; width: 100%; gap: 10px; }
+.hh .dlg-btns .sv { order: -1; }
+.hh .dlg-foot button { height: 48px; }
+.dlg-btns.solo { display: block; width: 100%; }
+.dlg-btns.solo .sv { width: 100%; }
+/* Available toggle */
+.dlg-avail { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--ln); }
+.dlg-row { margin: 16px 0 28px; }
+.av-t { display: block; font-size: 16px; line-height: 24px; font-weight: 500; }
+.av-d { display: block; font-size: 14px; line-height: 20px; color: var(--mut); }
+.sw { position: relative; flex-shrink: 0; width: 52px; height: 32px; padding: 0; border-radius: 16px; border: 2px solid #79747e; background: #e3e3e3; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.sw[aria-checked="true"] { background: var(--g); border-color: var(--g); }
+.sw-th { position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #79747e; transition: left 0.15s, width 0.15s, height 0.15s, margin-top 0.15s, background 0.15s; }
+.sw[aria-checked="true"] .sw-th { left: 24px; width: 24px; height: 24px; margin-top: -12px; background: #fff; }
+.sw:focus-visible { outline-offset: 3px; }
+.dlg-foot .cn { background: #fff; border: 1px solid var(--lns); color: var(--gt); }
+.tile.na { background: #f2f2f2; }
+.tile.na .nm, .tile.na .pr { color: #868686; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dynamic layout by device</h1>
+  <p class="intro">The modifier layout follows the device. Station shows a three-column grid, Mini shows a two-column grid, and Flex shows one full-width row per modifier. Selecting a modifier adds a minus on the left and a count badge, and the price stays visible on every device. Add is disabled while any group is below its minimum or over its maximum. Press and hold any modifier to open a quantity dialog and set how many. A single tap still adds one. The dialog also lets you mark a modifier unavailable.</p>
+
+  <div class="controls">
+    <div><span class="ctl-label" id="lbl-device">Device</span><div class="seg" id="devices" role="group" aria-labelledby="lbl-device"></div></div>
+    <div><button type="button" class="plain-btn" id="reset">Reset prototype</button></div>
+  </div>
+
+  <p class="devinfo" id="devinfo"></p>
+
+  <div class="fit" id="fit"><div class="scaler" id="scaler">
+    <div class="screen" id="screen">
+      <div class="sys" aria-hidden="true"><span>12:23</span><span class="ic">
+        <svg width="16" height="14" viewBox="0 0 16 14"><path d="M8 13L0 4a11 11 0 0116 0z" fill="#4d4d4d"/></svg>
+        <svg width="14" height="14" viewBox="0 0 14 14"><path d="M14 0v14H0z" fill="#4d4d4d"/></svg>
+        <svg width="8" height="14" viewBox="0 0 8 14"><rect x="1" y="2" width="6" height="12" rx="1" fill="#4d4d4d"/><rect x="3" y="0" width="2" height="2" fill="#4d4d4d"/></svg>
+      </span></div>
+      <div class="appbar">
+        <div class="l"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#0d0d0d" stroke-width="2.2" stroke-linecap="round"/></svg><span>Americano</span></div>
+        <div class="r">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" stroke="#0d0d0d" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="#0d0d0d"/><circle cx="12" cy="12" r="2" fill="#0d0d0d"/><circle cx="12" cy="19" r="2" fill="#0d0d0d"/></svg>
+        </div>
+      </div>
+      <div class="main">
+        <div class="lp" id="cart"></div>
+        <div class="rp" id="right"></div>
+      </div>
+      <div class="navbar" aria-hidden="true">
+        <svg width="56" height="30" viewBox="0 0 56 30"><g fill="#0d0d0d"><rect x="0" y="0" width="3" height="30"/><rect x="5" y="0" width="1.5" height="30"/><rect x="9" y="0" width="3" height="30"/><rect x="14" y="0" width="1.5" height="30"/><rect x="18" y="0" width="3" height="30"/><rect x="23" y="0" width="1.5" height="30"/><rect x="27" y="0" width="3" height="30"/><rect x="33" y="0" width="1.5" height="30"/><rect x="37" y="0" width="3" height="30"/><rect x="42" y="0" width="1.5" height="30"/><rect x="46" y="0" width="3" height="30"/><rect x="52" y="0" width="3" height="30"/></g></svg>
+        <div class="mid">
+          <svg width="22" height="22" viewBox="0 0 22 22"><path d="M18 2L4 11l14 9z" fill="#0d0d0d"/></svg>
+          <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#0d0d0d"/></svg>
+          <svg width="20" height="20" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="3" fill="#0d0d0d"/></svg>
+        </div>
+        <div class="cashier"><span>CASHIER NAME</span><span class="sep"></span>
+          <svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="#0d0d0d" stroke-width="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#0d0d0d" stroke-width="2"/></svg>
+        </div>
+      </div>
+      <div class="overlay" id="overlay" hidden></div>
+    </div>
+  </div></div>
+  <p class="status" id="status" aria-hidden="true"></p>
+</div>
+<div class="vh" id="lp-hint">Press and hold, or press the context menu key, to set the quantity.</div>
+<div class="vh" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+  var BASE_W = 962, BASE_H = 601;
+  var GROUPS = {
+    milk: { label: 'Milk type', min: 1, max: 2, pick: 'Pick 1-2',
+      order: ['almond', 'hemp', 'oat', 'coconut', 'cashew', 'macadamia'],
+      price: { almond: 0.5, hemp: 0.5, oat: 0.5, coconut: 0.5, cashew: 0.5, macadamia: 0.5 },
+      names: {
+        almond: 'Silky Almond Milk Infusion with a Touch of Vanilla and Honey',
+        hemp: 'Creamy Hemp Milk with a Touch of Agave and a Hint of Cinnamon',
+        oat: 'Rich Oat Milk Blend with a Hint of Caramel and a Whisper of Sea Salt',
+        coconut: 'Decadent Coconut Cream with a Splash of Hazelnut Syrup',
+        cashew: 'Velvety Cashew Milk with a Hint of Maple and a Touch of Cardamom',
+        macadamia: 'Decadent Macadamia Nut Milk with a Dash of Honey and Vanilla Bean'
+      } },
+    ice: { label: 'Ice', min: 0, max: null, pick: '',
+      order: ['none', 'light', 'reg', 'extra'],
+      price: { none: 0, light: 0, reg: 0, extra: 0 },
+      names: { none: 'No Ice', light: 'Light Ice, About Half the Usual Amount', reg: 'Regular Ice', extra: 'Extra Ice' } },
+    espresso: { label: 'Espresso shots', min: 0, max: 3, pick: 'Pick up to 3',
+      order: ['extra', 'decaf', 'ristretto'],
+      price: { extra: 0.75, decaf: 0.75, ristretto: 0.75 },
+      names: { extra: 'Extra Shot', decaf: 'Decaf Shot', ristretto: 'Ristretto Shot, Sweeter and Less Bitter' } },
+    syrup: { label: 'Syrup type', min: 0, max: 3, pick: 'Pick up to 3',
+      order: ['vanilla', 'caramel', 'hazelnut', 'brownsugar', 'sfvanilla'],
+      price: { vanilla: 0.5, caramel: 0.5, hazelnut: 0.5, brownsugar: 0.5, sfvanilla: 0.5 },
+      names: { vanilla: 'Vanilla', caramel: 'Caramel', hazelnut: 'Hazelnut', brownsugar: 'Brown Sugar Cinnamon', sfvanilla: 'Sugar-Free French Vanilla Syrup' } },
+    sweetener: { label: 'Sweetener', min: 0, max: 2, pick: 'Pick up to 2',
+      order: ['sugar', 'honey', 'stevia', 'classic'],
+      price: { sugar: 0, honey: 0.25, stevia: 0, classic: 0 },
+      names: { sugar: 'Raw Sugar', honey: 'Local Wildflower Honey Packet', stevia: 'Stevia', classic: 'Classic Syrup' } },
+    temperature: { label: 'Temperature', min: 0, max: 1, pick: 'Pick up to 1',
+      order: ['extrahot', 'kids', 'warm'],
+      price: { extrahot: 0, kids: 0, warm: 0 },
+      names: { extrahot: 'Extra Hot', kids: 'Kids Temperature', warm: 'Warm, Not Too Hot to Sip Right Away' } }
+  };
+  var ORDER_G = ['milk', 'ice', 'espresso', 'syrup', 'sweetener', 'temperature'];
+  var state = { device: 'station', qty: {}, avail: {}, dialog: null, open: { milk: true }, itemQty: 1, breakdown: false };
+
+  var ICON = {
+    x: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round"/></svg>',
+    check: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7.5 12.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    warn: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L22 20.5H2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/><path d="M12 10v5M12 17.6v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    pencil: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" stroke="#0d0d0d" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>',
+    more: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="#0d0d0d"/><circle cx="12" cy="12" r="2" fill="#0d0d0d"/><circle cx="12" cy="19" r="2" fill="#0d0d0d"/></svg>',
+    up: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    down: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    minus: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    plus: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+
+  function fmt(n) { return '$' + n.toFixed(2); }
+  function q(g, id) { return state.qty[g + '|' + id] || 0; }
+  function total(g) { return GROUPS[g].order.reduce(function (s, id) { return s + q(g, id); }, 0); }
+  function isOver(g) { return GROUPS[g].max != null && total(g) > GROUPS[g].max; }
+  function isUnder(g) { return total(g) < GROUPS[g].min; }
+  function groupOk(g) { return !isOver(g) && !isUnder(g); }
+  function announce(m) { document.getElementById('live').textContent = m; }
+  function setStatus(m) { document.getElementById('status').textContent = m; }
+
+  /* Order (left pane) */
+  function renderCart() {
+    var mods = '', modTotal = 0;
+    ORDER_G.forEach(function (g) {
+      GROUPS[g].order.forEach(function (id) {
+        var c = q(g, id); if (!c) return;
+        modTotal += c * GROUPS[g].price[id];
+        for (var k = 0; k < c; k++) mods += '<div class="ci-mod"><span class="mn">' + GROUPS[g].names[id] + '</span><span>' + fmt(GROUPS[g].price[id]) + '</span></div>';
+      });
+    });
+    var sub = state.itemQty * 4.2 + modTotal + 4.2 + 2.5;
+    var rows = state.breakdown
+      ? '<div class="rw"><span>Subtotal</span><span>' + fmt(sub) + '</span></div><div class="rw disc"><span>Discounts</span><span>$0.00</span></div><div class="rw"><span>Tax</span><span>$0.00</span></div>'
+      : '';
+    document.getElementById('cart').innerHTML =
+      '<div class="lp-head"><div><div class="lp-title">Dine-in order</div><div class="lp-sub">Customer name</div></div>' + ICON.more + '</div>' +
+      '<div class="lp-scroll">' +
+      '<div class="ci sel"><span class="bar"></span><div class="ci-top"><span>Americano</span><span class="ci-qty">' + state.itemQty + '</span><span class="ci-price">' + fmt(state.itemQty * 4.2) + '</span></div>' + mods + '</div>' +
+      '<div class="ci"><span class="bar"></span><div class="ci-top"><span>Cafe au Lait</span><span class="ci-qty">1</span><span class="ci-price">$4.20</span></div>' +
+      '<div class="ci-mod"><span class="mn">Add Vanilla Syrup</span><span>$0.75</span></div><div class="ci-mod"><span class="mn">Add Whipped Cream</span><span>$1.25</span></div><div class="ci-mod"><span class="mn">Add Chocolate Powder</span><span>$0.50</span></div></div>' +
+      '</div><div class="lp-sum">' +
+      '<button type="button" class="bd" data-act="breakdown" aria-expanded="' + state.breakdown + '"><span>' + (state.breakdown ? 'Hide breakdown' : 'Show breakdown') + '</span>' + (state.breakdown ? ICON.up : ICON.down) + '</button>' +
+      '<div class="rows">' + rows + '<div class="rw tot"><span>Total</span><span>' + fmt(sub) + '</span></div></div></div>' +
+      '<div class="lp-foot"><div class="chips"><button type="button" class="qchip" tabindex="-1">$5.50</button><button type="button" class="qchip" tabindex="-1">$6.00</button><button type="button" class="qchip" tabindex="-1">$10.00</button><button type="button" class="qchip" tabindex="-1">Custom</button></div>' +
+      '<div class="lp-btns"><button type="button" class="o" tabindex="-1">Save</button><button type="button" class="f" tabindex="-1">Pay</button></div></div>';
+  }
+
+  /* Modifier sections (right pane) */
+  function chipFor(g) {
+    var G = GROUPS[g], tv = total(g), over = isOver(g), warn = over || isUnder(g), optional = G.min === 0;
+    if (optional && G.max == null) return '';
+    var cls = warn ? 'warn' : (optional ? 'info' : 'ok');
+    var inner = warn
+      ? ICON.warn + '<span class="vh">' + (over ? 'Warning, more than the maximum selected. ' : (tv === 0 ? 'Warning, nothing selected. ' : 'Warning, fewer than the minimum selected. ')) + '</span>'
+      : (optional ? '' : ICON.check);
+    return '<span class="chip ' + cls + '">' + inner + G.pick + '</span>';
+  }
+
+  function tileHtml(g, id) {
+    var G = GROUPS[g], c = q(g, id), n = G.names[id], price = fmt(G.price[id]);
+    var base = 'data-g="' + g + '" data-id="' + id + '"';
+    if (!c) {
+      var na = state.avail[g + '|' + id] === false;
+      return '<button type="button" class="tile' + (na ? ' na' : '') + '" aria-describedby="lp-hint"' + (na ? ' aria-disabled="true"' : '') + ' data-act="inc" ' + base + ' data-focus="tile|' + g + '|' + id + '"><span class="nm">' + n + '</span><span class="pr">' + (na ? 'Unavailable' : price) + '</span></button>';
+    }
+    return '<div class="tile sel">' +
+      '<button type="button" class="tminus" data-act="dec" ' + base + ' data-focus="dec|' + g + '|' + id + '" aria-label="' + (c === 1 ? 'Remove ' : 'Remove one ') + n + '">' + ICON.minus + '</button>' +
+      '<button type="button" class="tmain" aria-describedby="lp-hint" data-act="inc" ' + base + ' data-focus="inc|' + g + '|' + id + '" aria-label="Add one more ' + n + ', quantity ' + c + ', ' + price + ' each">' +
+      '<span class="nm">' + n + '</span><span class="bg" aria-hidden="true"><span class="spr">' + price + '</span><span class="badge">' + c + '</span></span></button></div>';
+  }
+
+  function sectionHtml(g) {
+    var G = GROUPS[g], open = !!state.open[g];
+    return '<section class="acc" id="sec-' + g + '"><h2 class="acc-title"><button type="button" class="acc-h" data-act="toggle" data-g="' + g + '" data-focus="toggle|' + g + '" aria-expanded="' + open + '" aria-controls="acc-' + g + '">' +
+      '<span class="acc-t">' + G.label + '</span><span class="acc-r">' + chipFor(g) + (open ? ICON.up : ICON.down) + '</span></button></h2>' +
+      (open ? '<div class="acc-b" id="acc-' + g + '"><div class="grid">' + G.order.map(function (id) { return tileHtml(g, id); }).join('') + '</div></div>' : '') +
+      '</section>';
+  }
+
+  function renderRight(focusKey) {
+    var old = document.querySelector('#right .rp-body'), st = old ? old.scrollTop : 0;
+    var minusOff = state.itemQty <= 1;
+    document.getElementById('right').innerHTML =
+      '<div class="rp-head"><span class="rp-title">Custom modifier</span><span class="rp-mod">Modifier 1 ' + ICON.pencil + '</span></div>' +
+      '<div class="rp-body">' + ORDER_G.map(sectionHtml).join('') + '</div>' +
+      '<div class="rp-foot"><div class="istep" role="group" aria-label="Item quantity">' +
+      '<button type="button" data-act="idec" data-focus="idec" aria-label="Decrease item quantity"' + (minusOff ? ' disabled' : '') + '>' + ICON.minus + '</button>' +
+      '<span class="iq" aria-label="Item quantity ' + state.itemQty + '">' + state.itemQty + '</span>' +
+      '<button type="button" data-act="iinc" data-focus="iinc" aria-label="Increase item quantity">' + ICON.plus + '</button></div>' +
+      '<button type="button" class="add" data-act="add"' + (ORDER_G.every(groupOk) ? '' : ' disabled') + '>Add</button></div>';
+    var nb = document.querySelector('#right .rp-body'); if (nb) nb.scrollTop = st;
+    focusKeyTry(focusKey);
+  }
+  function focusKeyTry(key) {
+    if (!key) return;
+    var p = key.split('|'), tries = [key];
+    if (p.length === 3) tries.push('inc|' + p[1] + '|' + p[2], 'tile|' + p[1] + '|' + p[2]);
+    for (var i = 0; i < tries.length; i++) {
+      var el = document.querySelector('[data-focus="' + tries[i] + '"]:not([disabled])');
+      if (el) { el.focus({ preventScroll: true }); return; }
+    }
+  }
+
+  /* Actions */
+  function change(g, id, delta) {
+    if (delta > 0 && state.avail[g + '|' + id] === false) { announce(GROUPS[g].names[id] + ' is unavailable'); return; }
+    var sk = g + '|' + id, next = Math.max(0, q(g, id) + delta);
+    if (next) state.qty[sk] = next; else delete state.qty[sk];
+    var name = GROUPS[g].names[id];
+    announce(next ? name + ', quantity ' + next : name + ' removed');
+    var live = document.getElementById('live');
+    if (isOver(g)) live.textContent += '. Warning: more than the maximum of ' + GROUPS[g].max + ' selected.';
+    else if (isUnder(g)) live.textContent += '. Warning: pick at least ' + GROUPS[g].min + '.';
+  }
+  function refresh(key) {
+    var inRight = document.activeElement && document.getElementById('right').contains(document.activeElement);
+    renderCart(); renderRight(inRight ? key : null);
+  }
+  function tryAdd() {
+    var n = 0; Object.keys(state.qty).forEach(function (k) { n += state.qty[k]; });
+    setStatus('Prototype: Add would add ' + state.itemQty + ' x Americano with ' + n + ' modifiers.');
+  }
+
+  function sentence(s) { s = s.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function maxDraft() { return 99; }
+  function renderOverlay(focusAct) {
+    var o = document.getElementById('overlay'), d = state.dialog;
+    if (!d) { o.hidden = true; o.innerHTML = ''; return; }
+    var n = GROUPS[d.g].names[d.id], mx = maxDraft(d);
+    o.hidden = false;
+    o.innerHTML =
+      '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title" tabindex="-1" id="dlg">' +
+      '<div class="dlg-head"><h2 id="dlg-title">' + n + '</h2><button type="button" class="x" data-act="dlg-close" data-dfocus="dlg-close" aria-label="Close without saving">' + ICON.x + '</button></div>' +
+      '<div class="dlg-avail"><div class="av-txt"><span class="av-t" id="av-label">Available</span><span class="av-d">Hide or show this item on your menu.</span></div><button type="button" class="sw" role="switch" aria-checked="' + d.avail + '" aria-labelledby="av-label" data-act="dlg-avail" data-dfocus="dlg-avail"><span class="sw-th"></span></button></div>' +
+      '<div class="dlg-row"><span class="dlg-label" id="qty-label">Quantity</span><div class="dstep" role="group" aria-labelledby="qty-label">' +
+      '<button type="button" data-act="dlg-minus" data-dfocus="dlg-minus" aria-label="Decrease quantity"' + (d.draft <= 0 || !d.avail ? ' disabled' : '') + '>' + ICON.minus + '</button>' +
+      '<span class="dq" aria-live="polite">' + d.draft + '</span>' +
+      '<button type="button" data-act="dlg-plus" data-dfocus="dlg-plus" aria-label="Increase quantity"' + (!d.avail || d.draft >= mx ? ' disabled' : '') + '>' + ICON.plus + '</button></div></div>' +
+      '<div class="dlg-foot"><div class="dlg-btns">' + (d.start ? '<button type="button" class="rm" data-act="dlg-remove" data-dfocus="dlg-remove">Remove all</button>' : '<button type="button" class="cn" data-act="dlg-close" data-dfocus="dlg-cancel">Cancel</button>') + '<button type="button" class="sv" data-act="dlg-save" data-dfocus="dlg-save">Save</button></div></div></div>';
+    var target = focusAct && document.querySelector('[data-dfocus="' + focusAct + '"]:not([disabled])');
+    (target || document.getElementById('dlg')).focus({ preventScroll: true });
+  }
+  function updateDialog() {
+    var d = state.dialog; if (!d) return;
+    var dq = document.querySelector('.dq'), minus = document.querySelector('[data-dfocus="dlg-minus"]'), plus = document.querySelector('[data-dfocus="dlg-plus"]');
+    if (!dq || !minus || !plus) return;
+    var a = document.activeElement;
+    var minusOff = d.draft <= 0 || !d.avail, plusOff = !d.avail || d.draft >= maxDraft(d);
+    dq.textContent = d.draft;
+    var sw = document.querySelector('.sw'); if (sw) sw.setAttribute('aria-checked', d.avail);
+    minus.disabled = minusOff;
+    plus.disabled = plusOff;
+    if ((a === minus && minusOff) || (a === plus && plusOff)) {
+      var other = a === minus ? plus : minus;
+      (other.disabled ? document.getElementById('dlg') : other).focus({ preventScroll: true });
+    }
+  }
+  function openDialog(g, id) {
+    state.dialog = { g: g, id: id, start: q(g, id), draft: q(g, id), avail: state.avail[g + '|' + id] !== false, prevDraft: null, returnKey: 'inc|' + g + '|' + id };
+    renderOverlay();
+    announce(sentence(GROUPS[g].names[id]) + ' quantity dialog opened');
+  }
+  function closeDialog(commit) {
+    var d = state.dialog; if (!d) return;
+    var sk = d.g + '|' + d.id;
+    if (commit === 'save') { if (d.draft > 0) state.qty[sk] = d.draft; else delete state.qty[sk]; if (d.avail) delete state.avail[sk]; else state.avail[sk] = false; announce(GROUPS[d.g].names[d.id] + (d.avail ? ', quantity ' + d.draft + ' saved' : ' marked unavailable')); }
+    else if (commit === 'remove') { delete state.qty[sk]; announce(sentence(GROUPS[d.g].names[d.id]) + ' removed'); if (total(d.g) < GROUPS[d.g].min) document.getElementById('live').textContent += '. Warning: pick at least ' + GROUPS[d.g].min + '.'; }
+    state.dialog = null;
+    renderOverlay(); renderCart(); renderRight(d.returnKey);
+    var live = document.getElementById('live');
+    if (isOver(d.g)) live.textContent += '. Warning: more than the maximum of ' + GROUPS[d.g].max + ' selected.';
+    else if (isUnder(d.g)) live.textContent += '. Warning: pick at least ' + GROUPS[d.g].min + '.';
+  }
+
+
+  var screen = document.getElementById('screen');
+
+  /* Press and hold a selected modifier to open the quantity dialog */
+  var LONG_MS = 500, TAP_MS = 100, MOVE_TOL = 8, press = null, suppressUntil = 0;
+  function startRipple(el, x, y) {
+    var r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, k = r.width / w || 1;
+    var px = (x - r.left) / k, py = (y - r.top) / k;
+    var rad = Math.max(Math.hypot(px, py), Math.hypot(w - px, py), Math.hypot(px, h - py), Math.hypot(w - px, h - py));
+    var d = document.createElement('span');
+    d.className = 'rip';
+    d.setAttribute('aria-hidden', 'true');
+    d.style.left = (px - rad) + 'px'; d.style.top = (py - rad) + 'px';
+    d.style.width = d.style.height = (2 * rad) + 'px';
+    el.insertBefore(d, el.firstChild);
+    return d;
+  }
+  function fadeRipple(d) {
+    if (!d || !d.parentNode) return;
+    var cs = getComputedStyle(d), tf = cs.transform, op = cs.opacity;
+    d.style.animation = 'none'; d.style.transform = tf; d.style.opacity = op;
+    void d.offsetWidth;
+    d.style.transition = 'opacity 150ms linear';
+    d.style.opacity = '0';
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 170);
+  }
+  function endPress() {
+    if (!press) return;
+    clearTimeout(press.tapTimer); clearTimeout(press.timer);
+    fadeRipple(press.rip);
+    press = null;
+  }
+  screen.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.tmain, .tile[data-g]');
+    if (!el || state.dialog) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var g = el.getAttribute('data-g'), id = el.getAttribute('data-id');
+    var p = press = { el: el, x: e.clientX, y: e.clientY, timer: null, tapTimer: null, rip: null };
+    p.tapTimer = setTimeout(function () { p.rip = startRipple(el, p.x, p.y); }, TAP_MS);
+    p.timer = setTimeout(function () {
+      endPress();
+      suppressUntil = Date.now() + 600;
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+      openDialog(g, id);
+    }, LONG_MS);
+  });
+  screen.addEventListener('pointermove', function (e) {
+    if (!press) return;
+    var s = screen.getBoundingClientRect().width / BASE_W;
+    if (Math.abs(e.clientX - press.x) > MOVE_TOL * s || Math.abs(e.clientY - press.y) > MOVE_TOL * s) endPress();
+  });
+  screen.addEventListener('pointerup', endPress);
+  screen.addEventListener('pointercancel', endPress);
+  screen.addEventListener('pointerleave', endPress);
+  screen.addEventListener('contextmenu', function (e) { if (e.target.closest('.tmain')) e.preventDefault(); });
+  screen.addEventListener('keydown', function (e) {
+    var tm = e.target.closest && e.target.closest('.tmain, .tile[data-g]');
+    if (!tm || state.dialog) return;
+    if (((e.key === 'Delete' || e.key === 'Backspace') && tm.classList.contains('tmain')) || e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      e.preventDefault(); openDialog(tm.getAttribute('data-g'), tm.getAttribute('data-id'));
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!state.dialog) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
+    if (e.key === 'Tab') {
+      var f = [].slice.call(document.querySelectorAll('.dlg button:not([disabled])'));
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === document.getElementById('dlg'))) { last.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && a === last) { first.focus(); e.preventDefault(); }
+    }
+  });
+  screen.addEventListener('click', function (e) {
+    if (Date.now() < suppressUntil) return;
+    if (state.dialog && e.target.closest('#overlay') && !e.target.closest('.dlg')) { closeDialog(); return; }
+    var el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+    var act = el.getAttribute('data-act'), g = el.getAttribute('data-g'), id = el.getAttribute('data-id'), key = el.getAttribute('data-focus');
+    if (act === 'toggle') { state.open[g] = !state.open[g]; renderRight(key); }
+    else if (act === 'inc') { change(g, id, 1); setStatus(''); refresh(key); }
+    else if (act === 'dec') { change(g, id, -1); setStatus(''); refresh(key); }
+    else if (act === 'iinc') { state.itemQty++; setStatus(''); renderCart(); renderRight(key); }
+    else if (act === 'idec') { if (state.itemQty > 1) state.itemQty--; setStatus(''); renderCart(); renderRight(state.itemQty > 1 ? key : 'iinc'); }
+    else if (act === 'add') { tryAdd(); }
+    else if (act === 'dlg-close') closeDialog();
+    else if (act === 'dlg-save') closeDialog('save');
+    else if (act === 'dlg-remove') closeDialog('remove');
+    else if (act === 'dlg-avail') { var dd = state.dialog; dd.avail = !dd.avail; if (!dd.avail) { dd.prevDraft = dd.draft; dd.draft = 0; } else if (dd.prevDraft != null) { dd.draft = dd.prevDraft; } updateDialog(); }
+    else if (act === 'dlg-minus') { if (state.dialog.draft > 0) { state.dialog.draft--; updateDialog(); } }
+    else if (act === 'dlg-plus') { if (state.dialog.avail && state.dialog.draft < maxDraft(state.dialog)) { state.dialog.draft++; updateDialog(); } }
+    else if (act === 'breakdown') { state.breakdown = !state.breakdown; renderCart(); var b = document.querySelector('.bd'); if (b) b.focus({ preventScroll: true }); }
+  });
+
+  /* Page controls */
+  var DEVICES = {
+    station: { w: 1442, h: 811, cls: 'st', info: 'Station: 1442 x 811 dp, three-column grid' },
+    mini: { w: 962, h: 601, cls: 'mini', info: 'Mini 3: 962 x 601 dp, two-column grid' },
+    flex: { w: 360, h: 720, cls: 'hh', info: 'Flex 3: 360 x 720 dp, one column of rows' }
+  };
+  function applyDevice() {
+    var d = DEVICES[state.device];
+    BASE_W = d.w; BASE_H = d.h;
+    screen.classList.remove('st', 'mini', 'hh');
+    screen.classList.add(d.cls);
+    screen.style.width = d.w + 'px'; screen.style.height = d.h + 'px';
+    document.getElementById('devinfo').textContent = d.info;
+    scale();
+  }
+  function renderDevices() {
+    document.getElementById('devices').innerHTML = [['station', 'Station'], ['mini', 'Mini'], ['flex', 'Flex']].map(function (o) {
+      return '<button type="button" data-device="' + o[0] + '" aria-pressed="' + (state.device === o[0]) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+  document.getElementById('devices').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-device]'); if (!b) return;
+    state.device = b.getAttribute('data-device'); if (state.dialog) { state.dialog = null; renderOverlay(); }
+    renderDevices(); applyDevice(); renderCart(); renderRight();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    state.qty = {}; state.avail = {}; state.dialog = null; renderOverlay(); state.open = { milk: true }; state.itemQty = 1; setStatus(''); renderCart(); renderRight();
+  });
+
+  var fit = document.getElementById('fit'), scaler = document.getElementById('scaler');
+  function scale() {
+    var s = Math.min(1, Math.max(0.55, fit.clientWidth / BASE_W));
+    screen.style.transform = 'scale(' + s + ')';
+    scaler.style.width = (BASE_W * s) + 'px';
+    scaler.style.height = (BASE_H * s) + 'px';
+  }
+  if (window.ResizeObserver) new ResizeObserver(scale).observe(fit); else window.addEventListener('resize', scale);
+
+  renderDevices(); applyDevice();
+  renderCart(); renderRight();
+})();
+</script>
+</body>
+</html>
