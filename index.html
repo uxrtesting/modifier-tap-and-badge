@@ -281,6 +281,10 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 .tstep button:last-child { border-radius: 0 0 9px 0; }
 .pstep button:first-child { border-radius: 7px 0 0 7px; }
 .pstep button:last-child { border-radius: 0 7px 7px 0; }
+/* Draggable tab strip */
+.tabs { cursor: grab; -webkit-user-select: none; user-select: none; }
+.tabs.dragging { cursor: grabbing; }
+.tabs.dragging .tab { pointer-events: none; }
 </style>
 </head>
 <body>
@@ -571,6 +575,52 @@ h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 8px; lett
 
 
   var screen = document.getElementById('screen');
+
+  /* Draggable tab strip: drag with a mouse (touch already scrolls natively), with a little momentum on release */
+  var tabScroll = 0, tabDrag = null, dragClickBlockUntil = 0, tabFling = 0;
+  document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('tabs')) tabScroll = e.target.scrollLeft; }, true);
+  new MutationObserver(function () {
+    var t = document.querySelector('#right .tabs');
+    if (t && Math.abs(t.scrollLeft - tabScroll) > 1) t.scrollLeft = tabScroll;   // keep the strip where the user left it after a re-render
+  }).observe(document.getElementById('right'), { childList: true });
+  function dragScale() { return screen.getBoundingClientRect().width / screen.offsetWidth || 1; }
+  screen.addEventListener('pointerdown', function (e) {
+    var strip = e.target.closest('.tabs');
+    if (!strip || e.pointerType === 'touch' || e.button !== 0) return;
+    cancelAnimationFrame(tabFling);
+    tabDrag = { strip: strip, x: e.clientX, left: strip.scrollLeft, moved: false, lastX: e.clientX, lastT: performance.now(), v: 0, id: e.pointerId };
+  });
+  screen.addEventListener('pointermove', function (e) {
+    if (!tabDrag) return;
+    var dx = e.clientX - tabDrag.x;
+    if (!tabDrag.moved) {
+      if (Math.abs(dx) < 5) return;
+      tabDrag.moved = true; tabDrag.strip.classList.add('dragging');
+      try { tabDrag.strip.setPointerCapture(tabDrag.id); } catch (err) {}
+    }
+    var now = performance.now(), k = dragScale();
+    tabDrag.v = (tabDrag.lastX - e.clientX) / k / Math.max(1, now - tabDrag.lastT);
+    tabDrag.lastX = e.clientX; tabDrag.lastT = now;
+    tabDrag.strip.scrollLeft = tabDrag.left - dx / k;
+  });
+  function endTabDrag() {
+    var d = tabDrag; tabDrag = null;
+    if (!d) return;
+    d.strip.classList.remove('dragging');
+    if (!d.moved) return;
+    dragClickBlockUntil = Date.now() + 150;
+    var v = performance.now() - d.lastT < 80 ? d.v : 0;
+    (function step() {
+      if (Math.abs(v) < 0.03) return;
+      d.strip.scrollLeft += v * 16; v *= 0.95;
+      tabFling = requestAnimationFrame(step);
+    })();
+  }
+  screen.addEventListener('pointerup', endTabDrag);
+  screen.addEventListener('pointercancel', endTabDrag);
+  screen.addEventListener('click', function (e) {
+    if (Date.now() < dragClickBlockUntil && e.target.closest('.tabs')) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   /* Android-style ripple on the + and - buttons. It lives in its own layer, so it keeps playing when the panel re-renders. */
   var STEP_SEL = '.tstep button, .istep button, .dstep button, .pstep button, .tminus, .tile[data-g], .tmain';
